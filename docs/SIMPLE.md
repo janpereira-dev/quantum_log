@@ -1,6 +1,6 @@
 # Simple local usage ledger
 
-Quantum Log imports existing Codex session files on demand. It stores selected
+Quantum Log imports existing Codex and Pi session files on demand. It stores selected
 usage evidence in a separate local ledger, then reports aggregate totals. There
 is no background process to keep running between commands.
 
@@ -8,8 +8,8 @@ is no background process to keep running between commands.
 
 ## Portable release — no Go installation
 
-Start at the [v0.4.0 release](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
-Choose your `qlog-simple_0.4.0_OS_ARCH` archive. Authenticate `checksums.txt`
+Start at the [v0.4.1 release](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.1).
+Choose your `qlog-simple_0.4.1_OS_ARCH` archive. Authenticate `checksums.txt`
 using its Sigstore bundle, then verify the archive hash as described below.
 Extract it and follow the included [bilingual portable README](../packaging/simple/README.md)
 for the demo and your first import. No Go installation is needed.
@@ -54,7 +54,7 @@ The report shows two usage samples and 150 tokens, provider `openai`, and model
 directory in the fixture. The two cumulative counters are 100 and 150, so the
 total is 150. Repeating the import keeps that total. Costs are unavailable.
 All identifiers and counts in this fixture are synthetic; it contains no real
-session content. These commands do not read your Codex sessions or use your
+session content. These commands do not read your Codex or Pi sessions or use your
 default ledger.
 
 ## Portable downloads
@@ -67,7 +67,7 @@ official distribution and authenticate the manifest before extracting or running
 anything. For the exact release tag, for example:
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0 checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.1 checksums.txt
 ```
 
 The command works in PowerShell too. Stop on a missing or invalid signature;
@@ -96,8 +96,9 @@ To import your own sessions and see the result:
 .\qlog.exe export > usage.csv
 ```
 
-The default source is `$CODEX_HOME/sessions` when `CODEX_HOME` is set, otherwise
-`~/.codex/sessions`. The source files are read, never modified.
+The default sources are `$CODEX_HOME/sessions` (otherwise `~/.codex/sessions`)
+and `$PI_HOME/sessions` (otherwise `~/.pi/agent/sessions`). Source files are read,
+never modified. Each file is detected from its first line as Codex or Pi v3.
 
 ```powershell
 .\qlog.exe import
@@ -146,6 +147,11 @@ model call counts. Costs are explicitly unavailable.
 Rows retain the provider as well as project, agent, and model. Spawned/forked
 sessions exclude counters from before their creation boundary. An ambiguous
 first child total or missing boundary is skipped; import results expose skips.
+Pi v3 assistant responses and `cache_warm` usage entries are accepted. Pi maps
+`input`, `output - reasoning`, `reasoning`, `cacheRead`, and `cacheWrite` to the
+corresponding ledger measurements; malformed, negative, zero, or inconsistent
+usage is skipped. Pi prompts, responses, tool data, and the Pi `cost` field are
+never stored.
 
 ## Storage and privacy
 
@@ -200,7 +206,7 @@ packages and preservation backups are separate under `dist`.
 The build script uses the exact toolchain pinned in `go.mod`, then restores the
 calling process's setting. Plain `go build` can use a newer installed compiler.
 
-- Only available local Codex session logs are supported. Their schema may
+- Only available local Codex and Pi session logs are supported. Their schemas may
   change, and logs may be absent or incomplete.
 - Importing is passive and manual. It does not capture activity in real time
   or configure Codex, other agents, hooks, services, or startup tasks.

@@ -1,6 +1,6 @@
 # Quantum Log — portable / portátil
 
-Import local Codex session files, view reported tokens, and export aggregate CSV.
+Import local Codex and Pi session files, view reported tokens, and export aggregate CSV.
 No Go installation or background process is required.
 
 Importa sesiones locales de Codex, consulta los tokens registrados y exporta CSV.
@@ -19,7 +19,7 @@ tag del ejemplo si elegiste otra versión) y después compara el SHA-256 del arc
 con su entrada exacta. Detente si falla cualquiera de las comprobaciones.
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0 checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.1 checksums.txt
 ```
 
 PowerShell: `Get-FileHash ARCHIVE.zip -Algorithm SHA256`.
@@ -47,7 +47,7 @@ Linux / macOS:
 Expected: **2 usage samples, 150 tokens, cost unavailable**. The project is
 `unattributed`; the model is `demo-model`. These are synthetic data. Reimporting
 keeps the total at 150. The demo uses its own `.qlog/demo` ledger and does not
-read your personal Codex sessions.
+read your personal Codex or Pi sessions.
 
 Resultado: **2 muestras de uso, 150 tokens y coste no disponible**. El proyecto
 es `unattributed` y el modelo, `demo-model`. Son datos ficticios. Volver a importar
@@ -72,7 +72,7 @@ Linux / macOS:
 ./qlog-simple export > usage.csv
 ```
 
-Import reads existing Codex files, newest first: by default, up to 100 files
+Import reads existing Codex and Pi files, newest first: by default, up to 100 files
 modified in the last 7 days. Import again to refresh the report. An explicit
 file can be older: `import path/to/session.jsonl`. Use `--help` for filters.
 
@@ -88,7 +88,7 @@ directory inside Quantum Log's local data directory; `--home` selects an exact
 directory instead. Source files are unchanged. Prompts, responses, and tool
 content are not retained. Exports omit source paths; project names and other
 metadata can still be private. Usage samples are not model-call counts. Costs
-and subscription spend are unavailable. Only available local Codex logs are
+and subscription spend are unavailable. Only available local Codex and Pi logs are
 supported; missing or incomplete logs limit the report.
 
 Cada comando termina al acabar. El registro predeterminado usa una carpeta

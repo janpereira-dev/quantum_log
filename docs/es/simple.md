@@ -1,6 +1,6 @@
-# Uso local de Codex, cuando lo necesitas
+# Uso local de Codex y Pi, cuando lo necesitas
 
-Quantum Log importa archivos de sesión de Codex que ya existen en tu equipo,
+Quantum Log importa archivos de sesión de Codex y Pi que ya existen en tu equipo,
 guarda sus datos de uso en un registro local y muestra los tokens por proyecto.
 También permite exportar un CSV. Cada comando termina al completar su trabajo;
 no necesita un proceso en segundo plano.
@@ -9,8 +9,8 @@ no necesita un proceso en segundo plano.
 
 ## Versión portátil: sin instalar Go
 
-Empieza en la [release v0.4.0](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
-Elige el archivo `qlog-simple_0.4.0_OS_ARCH` de tu sistema y arquitectura y
+Empieza en la [release v0.4.1](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
+Elige el archivo `qlog-simple_0.4.1_OS_ARCH` de tu sistema y arquitectura y
 verifica la firma de `checksums.txt` y después el hash del archivo, como se
 explica abajo.
 Extrae el paquete y sigue el
@@ -73,7 +73,7 @@ que corresponda a tu sistema operativo y arquitectura, junto con el
 distribución oficial y autentica el manifiesto antes de extraer o ejecutar:
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0 checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.1 checksums.txt
 ```
 
 El comando también funciona en PowerShell. Usa el tag exacto que descargaste.
@@ -101,9 +101,9 @@ Para importar tus propias sesiones y consultar el resultado:
 .\qlog.exe export > usage.csv
 ```
 
-Sin una ruta explícita, Quantum Log busca en `$CODEX_HOME/sessions` si has
-definido `CODEX_HOME`; de lo contrario, usa `~/.codex/sessions`. Lee los
-archivos de origen sin modificarlos.
+Sin una ruta explícita, Quantum Log busca en `$CODEX_HOME/sessions` (o
+`~/.codex/sessions`) y `$PI_HOME/sessions` (o `~/.pi/agent/sessions`). Detecta
+cada archivo por su primera línea y lee los archivos de origen sin modificarlos.
 
 ```powershell
 .\qlog.exe import
