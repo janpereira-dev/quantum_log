@@ -17,7 +17,7 @@ func TestAllocationLookupUsesSubjectIndex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var detail string
 	found := false
 	for rows.Next() {

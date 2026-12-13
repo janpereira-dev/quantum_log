@@ -88,7 +88,7 @@ type normalizedUsage struct {
 func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error) {
 	var result Result
 	if i == nil || i.service == nil || i.service.Store == nil || reader == nil {
-		return result, errors.New("Pi import requires an open ledger and reader")
+		return result, errors.New("pi import requires an open ledger and reader")
 	}
 	buffer := bufio.NewReaderSize(reader, 64*1024)
 	var header sessionHeader
@@ -101,7 +101,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 		}
 		line, complete, oversized, err := readLine(buffer)
 		if err != nil {
-			return result, fmt.Errorf("Pi session line %d: %w", lineNumber, err)
+			return result, fmt.Errorf("pi session line %d: %w", lineNumber, err)
 		}
 		if oversized {
 			result.Skipped++
@@ -122,7 +122,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 				result.Skipped++
 				return result, nil
 			}
-			return result, fmt.Errorf("Pi session line %d: invalid JSON: %w", lineNumber, err)
+			return result, fmt.Errorf("pi session line %d: invalid JSON: %w", lineNumber, err)
 		}
 		var kind string
 		if err := json.Unmarshal(raw["type"], &kind); err != nil {
@@ -151,7 +151,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 				result.Skipped++
 				return result, nil
 			}
-			return result, fmt.Errorf("Pi session line %d: invalid event: %w", lineNumber, err)
+			return result, fmt.Errorf("pi session line %d: invalid event: %w", lineNumber, err)
 		}
 		at, err := time.Parse(time.RFC3339Nano, current.Timestamp)
 		if err != nil {
@@ -226,8 +226,10 @@ func (i *Importer) persist(ctx context.Context, header sessionHeader, entryID, p
 	_ = checkpointPayload
 	project := app.ResolvedProject{}
 	if strings.TrimSpace(header.CWD) != "" {
-		project, ok := i.projects[header.CWD]
-		if !ok {
+		resolved, ok := i.projects[header.CWD]
+		if ok {
+			project = resolved
+		} else {
 			project, err = i.service.ResolveSourceProject(ctx, header.CWD)
 			if err != nil {
 				return fmt.Errorf("resolve source project: %w", err)
@@ -240,7 +242,7 @@ func (i *Importer) persist(ctx context.Context, header sessionHeader, entryID, p
 		Provider string          `json:"provider"`
 		Model    string          `json:"model"`
 		Usage    normalizedUsage `json:"usage"`
-	}{"pi", provider, model, normalizedUsage{value.Input, value.Output, value.Reasoning, value.CacheRead, value.CacheWrite, value.Total}})
+	}{"pi", provider, model, normalizedUsage(value)})
 	if err := i.service.Store.EnsureSession(ctx, header.ID, "pi", at); err != nil {
 		return err
 	}
@@ -327,9 +329,10 @@ func safeID(value string) string {
 		return ""
 	}
 	for _, char := range value {
-		if !(char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || strings.ContainsRune("._:/-", char)) {
-			return ""
+		if char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || strings.ContainsRune("._:/-", char) {
+			continue
 		}
+		return ""
 	}
 	return value
 }

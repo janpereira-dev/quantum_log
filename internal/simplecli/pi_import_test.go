@@ -72,7 +72,7 @@ func TestDiscoveryUsesOneLimitAcrossRoots(t *testing.T) {
 	if err != nil || candidates != 6 || len(files) != 4 {
 		t.Fatalf("shared discovery limit: files=%v candidates=%d err=%v", files, candidates, err)
 	}
-	if filepath.Dir(files[0]) != first || filepath.Dir(files[3]) != second {
+	if filepath.Base(files[0]) != "session-a-0.jsonl" || filepath.Base(files[3]) != "session-b-0.jsonl" {
 		t.Fatalf("newest-first merged ordering: %v", files)
 	}
 }
