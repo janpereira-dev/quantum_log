@@ -59,21 +59,21 @@ type usage struct {
 }
 
 type message struct {
-	Role     string `json:"role"`
-	Provider string `json:"provider"`
-	Model    string `json:"model"`
-	Usage    *usage `json:"usage"`
+	Role     string          `json:"role"`
+	Provider string          `json:"provider"`
+	Model    string          `json:"model"`
+	Usage    json.RawMessage `json:"usage"`
 }
 
 type event struct {
-	Type      string  `json:"type"`
-	ID        string  `json:"id"`
-	Timestamp string  `json:"timestamp"`
-	Kind      string  `json:"kind"`
-	Provider  string  `json:"provider"`
-	Model     string  `json:"model"`
-	Message   message `json:"message"`
-	Usage     *usage  `json:"usage"`
+	Type      string          `json:"type"`
+	ID        string          `json:"id"`
+	Timestamp string          `json:"timestamp"`
+	Kind      string          `json:"kind"`
+	Provider  string          `json:"provider"`
+	Model     string          `json:"model"`
+	Message   message         `json:"message"`
+	Usage     json.RawMessage `json:"usage"`
 }
 
 type normalizedUsage struct {
@@ -94,6 +94,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 	var header sessionHeader
 	var headerSeen bool
 	var childCreated time.Time
+	var forkBoundaryUnknown bool
 
 	for lineNumber := 1; ; lineNumber++ {
 		if err := ctx.Err(); err != nil {
@@ -134,6 +135,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 			}
 			headerSeen = true
 			childCreated, _ = time.Parse(time.RFC3339Nano, header.Timestamp)
+			forkBoundaryUnknown = parentSession(header.ParentSession) != "" && childCreated.IsZero()
 			if !complete {
 				return result, nil
 			}
@@ -161,7 +163,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 			}
 			continue
 		}
-		if !childCreated.IsZero() && parentSession(header.ParentSession) != "" && !at.After(childCreated) {
+		if parentSession(header.ParentSession) != "" && (forkBoundaryUnknown || (!childCreated.IsZero() && !at.After(childCreated))) {
 			result.Skipped++
 			if !complete {
 				return result, nil
@@ -176,7 +178,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 			continue
 		}
 		provider, model := current.Provider, current.Model
-		candidate := current.Usage
+		candidate, usageErr := decodeUsage(current.Usage)
 		if kind == "message" {
 			if current.Message.Role != "assistant" {
 				if !complete {
@@ -184,9 +186,10 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 				}
 				continue
 			}
-			provider, model, candidate = current.Message.Provider, current.Message.Model, current.Message.Usage
+			provider, model = current.Message.Provider, current.Message.Model
+			candidate, usageErr = decodeUsage(current.Message.Usage)
 		}
-		if candidate == nil || !validUsage(*candidate) {
+		if usageErr != nil || candidate == nil || !validUsage(*candidate) {
 			result.Skipped++
 			if !complete {
 				return result, nil
@@ -251,8 +254,14 @@ func (i *Importer) persist(ctx context.Context, header sessionHeader, entryID, p
 		return err
 	}
 	if !raw.Accepted {
-		result.Duplicates++
-		return nil
+		linked, err := i.service.Store.HasModelCallForRawEvent(ctx, raw.ID)
+		if err != nil {
+			return err
+		}
+		if linked {
+			result.Duplicates++
+			return nil
+		}
 	}
 	input := storepkg.ModelCallInput{RawEventID: raw.ID, SessionID: header.ID, Provider: provider, ModelID: model, AgentName: "pi", CaptureQuality: "agent_reported", OccurredAt: at, ProjectID: project.ProjectID, ProjectLocationID: project.LocationID, InputTokens: value.Input, OutputTokens: value.Output - value.Reasoning, ReasoningTokens: value.Reasoning, CachedInputTokens: value.CacheRead, CacheWriteTokens: value.CacheWrite}
 	metrics := []struct {
@@ -275,6 +284,17 @@ func (i *Importer) persist(ctx context.Context, header sessionHeader, entryID, p
 	}
 	result.Samples++
 	return nil
+}
+
+func decodeUsage(raw json.RawMessage) (*usage, error) {
+	if len(bytes.TrimSpace(raw)) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil, nil
+	}
+	var value usage
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
 }
 
 func validUsage(value usage) bool {
