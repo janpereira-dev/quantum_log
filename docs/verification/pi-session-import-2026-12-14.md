@@ -27,7 +27,17 @@ it remains a historical/flaky report rather than a current regression.
 - Forked-session entries before the child boundary are skipped.
 - Codex and Pi roots share one newest-first 100-file selection limit.
 
+## Portable smoke
+
+A locally built `qlog-simple.exe` imported the synthetic Codex fixture (150
+reported tokens), imported a synthetic Pi fixture (3 tokens), replayed the Pi
+file with one duplicate, and reported 153 total tokens without changing the
+source files.
+
 ## Limits
 
-This verification does not claim `go test -race ./...` passed locally until a
-C compiler is available. CI remains the authoritative race gate for the PR.
+This PC has `CGO_ENABLED=0`, so `go test -race ./...` stopped before running;
+CI remains the authoritative race gate for the PR. The installed local Go is
+1.27.4 while the repository release toolchain is Go 1.26.12, so local
+`govulncheck` was not accepted as evidence because its `go list` version
+mismatched the source toolchain. CI uses the pinned 1.26.12 toolchain.
