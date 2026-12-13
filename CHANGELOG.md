@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 — 2026-12-14
 
 - Import Pi v3 session JSONL on demand alongside Codex, mapping reported usage
   without retaining prompts, responses, tool data, or Pi costs.

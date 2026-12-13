@@ -8,8 +8,8 @@ is no background process to keep running between commands.
 
 ## Portable release — no Go installation
 
-Start at the [v0.4.0 release](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
-Choose your `qlog-simple_0.4.0_OS_ARCH` archive. Authenticate `checksums.txt`
+Start at the [v0.4.1 release](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.1).
+Choose your `qlog-simple_0.4.1_OS_ARCH` archive. Authenticate `checksums.txt`
 using its Sigstore bundle, then verify the archive hash as described below.
 Extract it and follow the included [bilingual portable README](../packaging/simple/README.md)
 for the demo and your first import. No Go installation is needed.
@@ -67,7 +67,7 @@ official distribution and authenticate the manifest before extracting or running
 anything. For the exact release tag, for example:
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0 checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.1 checksums.txt
 ```
 
 The command works in PowerShell too. Stop on a missing or invalid signature;

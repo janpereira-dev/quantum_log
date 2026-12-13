@@ -9,8 +9,8 @@ no necesita un proceso en segundo plano.
 
 ## Versión portátil: sin instalar Go
 
-Empieza en la [release v0.4.0](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
-Elige el archivo `qlog-simple_0.4.0_OS_ARCH` de tu sistema y arquitectura y
+Empieza en la [release v0.4.1](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
+Elige el archivo `qlog-simple_0.4.1_OS_ARCH` de tu sistema y arquitectura y
 verifica la firma de `checksums.txt` y después el hash del archivo, como se
 explica abajo.
 Extrae el paquete y sigue el
@@ -73,7 +73,7 @@ que corresponda a tu sistema operativo y arquitectura, junto con el
 distribución oficial y autentica el manifiesto antes de extraer o ejecutar:
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0 checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.1 checksums.txt
 ```
 
 El comando también funciona en PowerShell. Usa el tag exacto que descargaste.

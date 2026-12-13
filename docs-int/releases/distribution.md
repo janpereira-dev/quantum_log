@@ -4,7 +4,7 @@ QUANTUM_LOG includes source-controlled installer and package-manager templates. 
 
 ## Published Status
 
-`v0.4.0` is the published stable GitHub release. No npm package, Homebrew tap, Scoop bucket, WinGet package, or AUR package is published by this repository. `packaging/npm` and the other `{{...}}` package definitions remain templates, not verified current distribution channels; populate them only from a real release's `checksums.txt` before submitting to an external registry.
+`v0.4.1` is the published stable GitHub release. No npm package, Homebrew tap, Scoop bucket, WinGet package, or AUR package is published by this repository. `packaging/npm` and the other `{{...}}` package definitions remain templates, not verified current distribution channels; populate them only from a real release's `checksums.txt` before submitting to an external registry.
 
 ## Native Installer
 
@@ -59,13 +59,13 @@ exact immutable tag:
 
 ```sh
 sh scripts/acceptance/verify-release-authenticity.sh \
-  --version v0.4.0 \
+  --version v0.4.1 \
   --release-base https://github.com/janpereira-dev/quantum_log/releases/download
 ```
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/acceptance/verify-release-authenticity.ps1 `
-  -Version v0.4.0 `
+  -Version v0.4.1 `
   -ReleaseBase https://github.com/janpereira-dev/quantum_log/releases/download
 ```
 
