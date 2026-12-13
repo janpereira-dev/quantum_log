@@ -86,7 +86,7 @@ func TestVSCodePowerShellLauncherScopesTrustAndFailsClosedWithoutCA(t *testing.T
 	}
 	capture := filepath.Join(t.TempDir(), "child-env")
 	fakeCode := filepath.Join(t.TempDir(), "code.cmd")
-	fake := "@echo off\r\nset OTEL_EXPORTER_OTLP>\"%QLOG_TEST_CAPTURE%\"\r\necho NODE_TLS_REJECT_UNAUTHORIZED=%NODE_TLS_REJECT_UNAUTHORIZED% >>\"%QLOG_TEST_CAPTURE%\"\r\nexit /b 0\r\n"
+	fake := "@echo off\r\npowershell.exe -NoProfile -NonInteractive -Command \"$keys='OTEL_EXPORTER_OTLP_CERTIFICATE,OTEL_EXPORTER_OTLP_ENDPOINT,OTEL_EXPORTER_OTLP_HEADERS,OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE,OTEL_EXPORTER_OTLP_LOGS_ENDPOINT,OTEL_EXPORTER_OTLP_LOGS_HEADERS,OTEL_EXPORTER_OTLP_LOGS_PROTOCOL,OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE,OTEL_EXPORTER_OTLP_METRICS_ENDPOINT,OTEL_EXPORTER_OTLP_METRICS_HEADERS,OTEL_EXPORTER_OTLP_METRICS_PROTOCOL,OTEL_EXPORTER_OTLP_PROTOCOL,OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE,OTEL_EXPORTER_OTLP_TRACES_ENDPOINT,OTEL_EXPORTER_OTLP_TRACES_HEADERS,OTEL_EXPORTER_OTLP_TRACES_PROTOCOL,NODE_TLS_REJECT_UNAUTHORIZED'.Split(','); $text=($keys | ForEach-Object { $_ + '=' + [Environment]::GetEnvironmentVariable($_,'Process') }) -join [Environment]::NewLine; [IO.File]::WriteAllBytes($env:QLOG_TEST_CAPTURE, [Text.Encoding]::UTF8.GetBytes($text))\"\r\nexit /b 0\r\n"
 	if err := os.WriteFile(fakeCode, []byte(fake), 0600); err != nil {
 		t.Fatal(err)
 	}
