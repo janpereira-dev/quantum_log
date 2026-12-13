@@ -1,6 +1,6 @@
 project:
   name: quantum-log
-  product_definition: "On-demand local usage ledger for available Codex session files."
+  product_definition: "On-demand local usage ledger for available Codex and Pi session files."
   backend_language: go
   lifecycle_stage: simplification_and_local_validation
   default_entrypoint: cmd/qlog
@@ -23,8 +23,8 @@ principles:
 components:
   simple_cli:
     responsibility: "Import, report, and export aggregate usage on demand, then exit."
-  passive_codex_importer:
-    responsibility: "Read existing session files and whitelist metadata and reported usage."
+  passive_session_importer:
+    responsibility: "Read existing Codex and Pi session files and whitelist metadata and reported usage."
   ledger_core:
     responsibility: "Reuse append-only storage, privacy controls, duplicate prevention, and hash chain."
   parked_legacy:
@@ -41,6 +41,7 @@ product_scope:
   no_argument_command: report
   sources:
     - codex_local_sessions
+    - pi_local_sessions
   automatic_initialization: import_only
   separate_default_data_directory: simple
   explicit_home_can_target_existing_ledger: true

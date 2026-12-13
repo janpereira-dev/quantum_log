@@ -2,6 +2,8 @@
 package simplecli
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
@@ -22,6 +24,7 @@ import (
 	"github.com/janpereira-dev/quantum_log/internal/config"
 	"github.com/janpereira-dev/quantum_log/internal/csvsafe"
 	"github.com/janpereira-dev/quantum_log/internal/ingest/codexsession"
+	"github.com/janpereira-dev/quantum_log/internal/ingest/pisession"
 	"github.com/janpereira-dev/quantum_log/internal/storage/sqlite"
 )
 
@@ -53,11 +56,18 @@ type ImportResult struct {
 	Skipped    int `json:"skipped"`
 }
 
-const help = `Quantum Log — local Codex usage, on demand
+type sessionFormat string
+
+const (
+	formatCodex sessionFormat = "codex"
+	formatPi    sessionFormat = "pi"
+)
+
+const help = `Quantum Log — local Codex and Pi usage, on demand
 
 Usage:
   qlog                         Show imported usage
-  qlog import [flags] [path]    Read local Codex session logs
+  qlog import [flags] [path]    Read local Codex and Pi session logs
   qlog report [flags]          Show usage by project and model
   qlog export [flags]          Write an aggregate CSV to stdout
   qlog migrate                 Upgrade an explicitly selected older ledger
@@ -187,24 +197,20 @@ func importSessions(ctx context.Context, home string, args []string, out, errOut
 		return errors.New("--days must be 1-36500 and --limit must be 1-100")
 	}
 	path := flags.Arg(0)
+	var roots []string
+	var err error
 	if path != "" {
 		if _, err := os.Stat(path); err != nil {
 			return fmt.Errorf("inspect explicit source: %w", err)
 		}
-	}
-	if path == "" {
-		base := os.Getenv("CODEX_HOME")
-		if base == "" {
-			var err error
-			base, err = os.UserHomeDir()
-			if err != nil {
-				return err
-			}
-			base = filepath.Join(base, ".codex")
+		roots = []string{path}
+	} else {
+		roots, err = defaultSessionRoots()
+		if err != nil {
+			return err
 		}
-		path = filepath.Join(base, "sessions")
 	}
-	files, candidates, err := discover(ctx, path, time.Now().AddDate(0, 0, -*days), *limit)
+	files, candidates, err := discoverRoots(ctx, roots, time.Now().AddDate(0, 0, -*days), *limit)
 	if err != nil {
 		return err
 	}
@@ -215,24 +221,40 @@ func importSessions(ctx context.Context, home string, args []string, out, errOut
 			return err
 		}
 		defer func() { resultErr = errors.Join(resultErr, service.Close()) }()
-		importer := codexsession.New(service)
+		codexImporter := codexsession.New(service)
+		piImporter := pisession.New(service)
 		for _, path := range files {
 			if err := ctx.Err(); err != nil {
 				return err
+			}
+			format, err := detectSessionFormat(path)
+			if err != nil {
+				return fmt.Errorf("detect session %s: %w", filepath.Base(path), err)
 			}
 			file, err := os.Open(path)
 			if err != nil {
 				return fmt.Errorf("open source session: %w", err)
 			}
-			imported, importErr := importer.Import(ctx, file)
+			var samples, duplicates, skipped int
+			var importErr error
+			switch format {
+			case formatCodex:
+				imported, err := codexImporter.Import(ctx, file)
+				samples, duplicates, skipped = imported.Samples, imported.Duplicates, imported.Skipped
+				importErr = err
+			case formatPi:
+				imported, err := piImporter.Import(ctx, file)
+				samples, duplicates, skipped = imported.Samples, imported.Duplicates, imported.Skipped
+				importErr = err
+			}
 			closeErr := file.Close()
 			if err := errors.Join(importErr, closeErr); err != nil {
 				return fmt.Errorf("import session %s: %w", filepath.Base(path), err)
 			}
 			result.Files++
-			result.Samples += imported.Samples
-			result.Duplicates += imported.Duplicates
-			result.Skipped += imported.Skipped
+			result.Samples += samples
+			result.Duplicates += duplicates
+			result.Skipped += skipped
 		}
 	}
 	if *jsonOutput {
@@ -257,64 +279,116 @@ type candidate struct {
 }
 
 func discover(ctx context.Context, root string, since time.Time, limit int) ([]string, int, error) {
-	info, err := os.Stat(root)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, 0, nil
-	}
-	if err != nil {
-		return nil, 0, fmt.Errorf("inspect source: %w", err)
-	}
-	if !info.IsDir() {
-		if !info.Mode().IsRegular() {
-			return nil, 0, errors.New("source must be a regular file or directory")
-		}
-		return []string{root}, 1, nil
-	}
-	// Follow an explicitly selected root, but never traverse nested symlinks.
-	root, err = filepath.EvalSymlinks(root)
-	if err != nil {
-		return nil, 0, fmt.Errorf("resolve source directory: %w", err)
-	}
+	return discoverRoots(ctx, []string{root}, since, limit)
+}
+
+func discoverRoots(ctx context.Context, roots []string, since time.Time, limit int) ([]string, int, error) {
 	selected := make([]candidate, 0, limit+1)
 	count := 0
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
+	for _, root := range roots {
+		info, err := os.Stat(root)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
 		}
-		if walkErr != nil {
-			return fmt.Errorf("read source directory: %w", walkErr)
-		}
-		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(strings.ToLower(entry.Name()), ".jsonl") {
-			return nil
-		}
-		info, err := entry.Info()
 		if err != nil {
-			return err
+			return nil, 0, fmt.Errorf("inspect source: %w", err)
 		}
-		if !info.Mode().IsRegular() || info.ModTime().Before(since) {
-			return nil
-		}
-		count++
-		selected = append(selected, candidate{path, info.ModTime()})
-		sort.Slice(selected, func(i, j int) bool {
-			if selected[i].modified.Equal(selected[j].modified) {
-				return selected[i].path < selected[j].path
+		if !info.IsDir() {
+			if !info.Mode().IsRegular() {
+				return nil, 0, errors.New("source must be a regular file or directory")
 			}
-			return selected[i].modified.After(selected[j].modified)
-		})
-		if len(selected) > limit {
-			selected = selected[:limit]
+			count++
+			selected = append(selected, candidate{root, info.ModTime()})
+			continue
 		}
-		return nil
+		root, err = filepath.EvalSymlinks(root)
+		if err != nil {
+			return nil, 0, fmt.Errorf("resolve source directory: %w", err)
+		}
+		err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if walkErr != nil {
+				return fmt.Errorf("read source directory: %w", walkErr)
+			}
+			if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(strings.ToLower(entry.Name()), ".jsonl") {
+				return nil
+			}
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			if !info.Mode().IsRegular() || info.ModTime().Before(since) {
+				return nil
+			}
+			count++
+			selected = append(selected, candidate{path, info.ModTime()})
+			return nil
+		})
+		if err != nil {
+			return nil, 0, err
+		}
+	}
+	sort.Slice(selected, func(i, j int) bool {
+		if selected[i].modified.Equal(selected[j].modified) {
+			return selected[i].path < selected[j].path
+		}
+		return selected[i].modified.After(selected[j].modified)
 	})
-	if err != nil {
-		return nil, 0, err
+	if len(selected) > limit {
+		selected = selected[:limit]
 	}
 	paths := make([]string, len(selected))
 	for i, file := range selected {
 		paths[i] = file.path
 	}
 	return paths, count, nil
+}
+
+func defaultSessionRoots() ([]string, error) {
+	codexHome := os.Getenv("CODEX_HOME")
+	piHome := os.Getenv("PI_HOME")
+	if codexHome == "" || piHome == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, err
+		}
+		if codexHome == "" {
+			codexHome = filepath.Join(home, ".codex")
+		}
+		if piHome == "" {
+			piHome = filepath.Join(home, ".pi", "agent")
+		}
+	}
+	return []string{filepath.Join(codexHome, "sessions"), filepath.Join(piHome, "sessions")}, nil
+}
+
+func detectSessionFormat(path string) (sessionFormat, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = file.Close() }()
+	line, err := bufio.NewReaderSize(file, 64*1024).ReadBytes('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", err
+	}
+	var header struct {
+		Type    string `json:"type"`
+		Version int    `json:"version"`
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(line), &header); err != nil {
+		return "", errors.New("invalid session header")
+	}
+	switch {
+	case header.Type == "session_meta":
+		return formatCodex, nil
+	case header.Type == "session" && header.Version == 3:
+		return formatPi, nil
+	default:
+		return "", fmt.Errorf("unsupported session format %q", header.Type)
+	}
 }
 
 func report(ctx context.Context, home, command string, args []string, out, errOut io.Writer) (resultErr error) {

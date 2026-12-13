@@ -1,6 +1,6 @@
-# Uso local de Codex, cuando lo necesitas
+# Uso local de Codex y Pi, cuando lo necesitas
 
-Quantum Log importa archivos de sesión de Codex que ya existen en tu equipo,
+Quantum Log importa archivos de sesión de Codex y Pi que ya existen en tu equipo,
 guarda sus datos de uso en un registro local y muestra los tokens por proyecto.
 También permite exportar un CSV. Cada comando termina al completar su trabajo;
 no necesita un proceso en segundo plano.
@@ -101,9 +101,9 @@ Para importar tus propias sesiones y consultar el resultado:
 .\qlog.exe export > usage.csv
 ```
 
-Sin una ruta explícita, Quantum Log busca en `$CODEX_HOME/sessions` si has
-definido `CODEX_HOME`; de lo contrario, usa `~/.codex/sessions`. Lee los
-archivos de origen sin modificarlos.
+Sin una ruta explícita, Quantum Log busca en `$CODEX_HOME/sessions` (o
+`~/.codex/sessions`) y `$PI_HOME/sessions` (o `~/.pi/agent/sessions`). Detecta
+cada archivo por su primera línea y lee los archivos de origen sin modificarlos.
 
 ```powershell
 .\qlog.exe import

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Import Pi v3 session JSONL on demand alongside Codex, mapping reported usage
+  without retaining prompts, responses, tool data, or Pi costs.
+- Detect Codex and Pi files by their first line, share the 100-file discovery
+  limit, and exclude inherited fork history while keeping replay idempotent.
+- Add the subject index required for fast allocation lookups on larger ledgers.
+
 ## 0.4.0 — 2026-12-13
 
 - Enforce legacy prompt policy before forwarding and across event types; remove

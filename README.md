@@ -1,6 +1,6 @@
 # QUANTUM_LOG
 
-A small, local usage ledger for Codex sessions.
+A small, local usage ledger for Codex and Pi sessions.
 
 Import the session files already on your computer, view reported token usage
 by project, and export an aggregate CSV. The default executable runs only when
@@ -33,7 +33,7 @@ On Linux or macOS:
 
 Expect two usage samples and **150 synthetic tokens**, with project
 `unattributed` and costs unavailable. The demo uses its own ledger and does
-not read your personal Codex sessions. To import your sessions afterwards,
+not read your personal Codex or Pi sessions. To import your sessions afterwards,
 run `qlog-simple import`, then `qlog-simple report`; `qlog-simple export`
 writes CSV. Use `.\qlog-simple.exe` or `./qlog-simple` for your platform.
 
@@ -66,7 +66,7 @@ using `demo-model`. It has no real project directory, so its project is
 `unattributed`. The numbers are invented demo data, not a real user's activity.
 Importing it again leaves the total at 150.
 
-To import your own local Codex sessions:
+To import your own local Codex and Pi sessions:
 
 ```powershell
 .\dist\simple\qlog.exe import
@@ -74,10 +74,11 @@ To import your own local Codex sessions:
 .\dist\simple\qlog.exe export > usage.csv
 ```
 
-Import scans the local Codex sessions directory for files modified within the
+Import scans the local Codex and Pi session directories for files modified within the
 last seven days, with at most 100 eligible files per run. It initializes a
 separate ledger automatically. Repeating an import does not duplicate the same
-usage evidence. No `init` or agent setup is needed.
+usage evidence. By default it checks `$CODEX_HOME/sessions` (or `~/.codex/sessions`)
+and `$PI_HOME/sessions` (or `~/.pi/agent/sessions`). No `init` or agent setup is needed.
 
 Command references use `qlog` for the source-built executable; use
 `qlog-simple` for the portable release.
@@ -85,7 +86,7 @@ Command references use `qlog` for the source-built executable; use
 | Command | Result |
 | --- | --- |
 | `qlog` or `qlog report` | Summarize imported usage by project, agent, and model |
-| `qlog import` | Import recent local Codex session files |
+| `qlog import` | Import recent local Codex and Pi session files |
 | `qlog import path/to/session.jsonl` | Import one explicit session file |
 | `qlog report --today` | Report the current local day's usage |
 | `qlog report --project PROJECT --json` | Read one project's summary as JSON |
@@ -96,7 +97,7 @@ explain storage, privacy, import limits, and what the counters mean.
 
 ## What the numbers mean
 
-Tokens come from cumulative counters reported in available Codex session
+Tokens come from counters reported in available Codex and Pi session
 files, labeled `agent_reported`. Usage samples are not a count of model calls.
 Inherited parent snapshots in spawned or forked session files are excluded;
 ambiguous ownership is skipped rather than counted as new child usage.
