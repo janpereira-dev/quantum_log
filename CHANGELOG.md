@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — security hardening
+## 0.4.0 — 2026-12-13
 
 - Enforce legacy prompt policy before forwarding and across event types; remove
   prompt-derived fallback identities and restrict NDJSON to its metadata contract.

@@ -552,13 +552,13 @@ func TestSimplePortableReleasePreservesLegacyBinaryAndUsesSyntheticSmoke(t *test
 	}
 }
 
-func TestInstallGuideDocumentsPublishedRCInstallerLifecycle(t *testing.T) {
+func TestInstallGuideDocumentsPublishedInstallerLifecycle(t *testing.T) {
 	contents, err := os.ReadFile(filepath.Join("..", "..", "docs", "INSTALL.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	guide := string(contents)
-	for _, want := range []string{"installers/install.sh", "installers/install.ps1", "--version v0.4.0-rc10", "--channel latest", "`v0.4.0-rc10` is a published prerelease", "The pushed `v*` tag triggers the release workflow"} {
+	for _, want := range []string{"installers/install.sh", "installers/install.ps1", "--version v0.4.0", "--channel latest", "stable `v0.4.0` release is published", "The pushed `v*` tag triggers the release workflow"} {
 		if !strings.Contains(guide, want) {
 			t.Fatalf("install guide missing %q", want)
 		}
@@ -636,19 +636,25 @@ func TestReleaseDocumentationDoesNotClaimUnsupportedEvidence(t *testing.T) {
 		t.Error("packaging/npm/README.md presents the stale npm package as the verified current installation path")
 	}
 
-	// The simple source product has no published release contract yet. The
-	// retained release assertions belong to the preserved historical README.
-	for _, name := range []string{"docs/legacy/README-v0.4.md", "docs/INSTALL.md"} {
-		contents, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		text := normalizeDocumentationText(contents)
-		if strings.Contains(text, "there is no stable public release yet") ||
-			!strings.Contains(text, "no stable v0.4.0 release has been published") ||
-			!strings.Contains(text, "older stable release line is not the supported evaluation path") {
-			t.Errorf("%s does not distinguish the absent stable v0.4.0 release from the published RC10 and older stable line", name)
-		}
+	// Historical documentation retains the prior release-state assertions, while
+	// the current install guide documents the stable v0.4.0 publication.
+	legacyContents, err := os.ReadFile(filepath.Join(root, "docs/legacy/README-v0.4.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyText := normalizeDocumentationText(legacyContents)
+	if !strings.Contains(legacyText, "no stable v0.4.0 release has been published") ||
+		!strings.Contains(legacyText, "older stable release line is not the supported evaluation path") {
+		t.Error("historical legacy README no longer preserves its release-state context")
+	}
+
+	currentInstall, err := os.ReadFile(filepath.Join(root, "docs", "INSTALL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	currentInstallText := normalizeDocumentationText(currentInstall)
+	if !strings.Contains(currentInstallText, "stable v0.4.0 release is published") {
+		t.Error("current install guide does not document the stable v0.4.0 release")
 	}
 
 	fiveAgent, err := os.ReadFile(filepath.Join(root, "docs", "verification", "five-agent-evidence.md"))
@@ -666,8 +672,7 @@ func TestReleaseDocumentationDoesNotClaimUnsupportedEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"`v0.4.0-rc10` is a published prerelease",
-		"35ae43bd0031b3aca2621c52ede74731ae136357",
+		"stable `v0.4.0` release is published",
 		"Legacy historical packaging evidence",
 	} {
 		if !strings.Contains(string(install), want) {

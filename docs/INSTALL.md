@@ -4,15 +4,11 @@
 > setup and collector management. For the current on-demand executable, use
 > the [English guide](SIMPLE.md) or [guía en español](es/simple.md).
 
-`v0.4.0-rc10` is a published prerelease. It points to commit
-`35ae43bd0031b3aca2621c52ede74731ae136357` and has GitHub Release archives,
+The stable `v0.4.0` release is published with GitHub Release archives,
 `checksums.txt`, a Sigstore bundle for that checksum file, and per-archive SBOMs.
-This proves artifact availability, not stable-release readiness or external E2E.
+Artifact publication does not by itself prove external real-agent E2E.
 
-No stable `v0.4.0` release has been published. `v0.4.0-rc10` is a prerelease,
-and the older stable release line is not the supported evaluation path.
-
-## Published RC installer
+## Published installer
 
 Use the versioned release installer. It downloads the matching GitHub Release
 archive and verifies its SHA-256 entry in `checksums.txt` before replacing the
@@ -21,15 +17,15 @@ binary.
 On macOS or Linux:
 
 ```sh
-curl --fail --location --remote-name https://raw.githubusercontent.com/janpereira-dev/quantum_log/v0.4.0-rc10/installers/install.sh
-sh install.sh --version v0.4.0-rc10
+curl --fail --location --remote-name https://raw.githubusercontent.com/janpereira-dev/quantum_log/v0.4.0/installers/install.sh
+sh install.sh --version v0.4.0
 ```
 
 On Windows PowerShell:
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/janpereira-dev/quantum_log/v0.4.0-rc10/installers/install.ps1 -OutFile .\install.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 --version v0.4.0-rc10
+Invoke-WebRequest https://raw.githubusercontent.com/janpereira-dev/quantum_log/v0.4.0/installers/install.ps1 -OutFile .\install.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 --version v0.4.0
 ```
 
 Use `--channel latest` only to evaluate the newest published candidate; it may
@@ -64,7 +60,7 @@ require every portable archive and SBOM (`-IncludeSimple` in PowerShell):
 
 ```sh
 sh scripts/acceptance/verify-release-authenticity.sh \
-  --version v0.4.0-rc10 \
+  --version v0.4.0 \
   --release-base https://github.com/janpereira-dev/quantum_log/releases/download
 ```
 
@@ -72,7 +68,7 @@ On Windows PowerShell 5.1 or PowerShell 7:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/acceptance/verify-release-authenticity.ps1 `
-  -Version v0.4.0-rc10 `
+  -Version v0.4.0 `
   -ReleaseBase https://github.com/janpereira-dev/quantum_log/releases/download
 ```
 
