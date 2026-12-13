@@ -19,7 +19,7 @@ tag del ejemplo si elegiste otra versión) y después compara el SHA-256 del arc
 con su entrada exacta. Detente si falla cualquiera de las comprobaciones.
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0-rc11 checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity https://github.com/janpereira-dev/quantum_log/.github/workflows/release.yml@refs/tags/v0.4.0 checksums.txt
 ```
 
 PowerShell: `Get-FileHash ARCHIVE.zip -Algorithm SHA256`.

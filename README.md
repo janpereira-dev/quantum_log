@@ -8,11 +8,10 @@ you invoke it and exits when the command finishes.
 
 [English guide](docs/SIMPLE.md) · [Guía en español](docs/es/simple.md)
 
-## Portable preview — no Go installation
+## Portable release — no Go installation
 
-Open the [v0.4.0-rc11 release](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0-rc11).
-Once its release checks complete and assets are available, choose the
-`qlog-simple_0.4.0-rc11_OS_ARCH` archive for your operating system and
+Open the [v0.4.0 release](https://github.com/janpereira-dev/quantum_log/releases/tag/v0.4.0).
+Choose the `qlog-simple_0.4.0_OS_ARCH` archive for your operating system and
 architecture. Authenticate that release's `checksums.txt` using its Sigstore
 bundle, then verify the archive's SHA-256; follow the [download verification](docs/SIMPLE.md#portable-downloads).
 Extract it into a new folder and open a terminal there. The included
@@ -81,7 +80,7 @@ separate ledger automatically. Repeating an import does not duplicate the same
 usage evidence. No `init` or agent setup is needed.
 
 Command references use `qlog` for the source-built executable; use
-`qlog-simple` for the portable preview.
+`qlog-simple` for the portable release.
 
 | Command | Result |
 | --- | --- |
