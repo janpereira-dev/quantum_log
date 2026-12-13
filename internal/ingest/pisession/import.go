@@ -126,11 +126,11 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 		}
 		var kind string
 		if err := json.Unmarshal(raw["type"], &kind); err != nil {
-			return result, fmt.Errorf("Pi session line %d: missing event type", lineNumber)
+			return result, fmt.Errorf("pi session line %d: missing event type", lineNumber)
 		}
 		if !headerSeen {
 			if kind != "session" || json.Unmarshal(line, &header) != nil || header.Version != 3 || safeID(header.ID) == "" {
-				return result, fmt.Errorf("Pi session line %d: invalid v3 session header", lineNumber)
+				return result, fmt.Errorf("pi session line %d: invalid v3 session header", lineNumber)
 			}
 			headerSeen = true
 			childCreated, _ = time.Parse(time.RFC3339Nano, header.Timestamp)
@@ -194,7 +194,7 @@ func (i *Importer) Import(ctx context.Context, reader io.Reader) (Result, error)
 			continue
 		}
 		if err := i.persist(ctx, header, current.ID, provider, model, *candidate, at, &result); err != nil {
-			return result, fmt.Errorf("Pi session line %d: %w", lineNumber, err)
+			return result, fmt.Errorf("pi session line %d: %w", lineNumber, err)
 		}
 		if !complete {
 			return result, nil
