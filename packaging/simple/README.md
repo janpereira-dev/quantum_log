@@ -97,7 +97,7 @@ otra carpeta exacta. Los archivos originales no se modifican. No se guardan
 prompts, respuestas ni contenido de herramientas. El CSV omite rutas, pero los
 nombres de proyecto y otros metadatos pueden ser privados. Las muestras no son
 un recuento de llamadas al modelo. Los costes y el gasto de la suscripción no
-están disponibles. Solo se admiten logs locales de Codex; si faltan o están
+están disponibles. Solo se admiten logs locales de Codex y Pi; si faltan o están
 incompletos, el informe también lo estará.
 
 [Full English guide](https://github.com/janpereira-dev/quantum_log/blob/main/docs/SIMPLE.md)
